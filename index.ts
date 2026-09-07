@@ -1796,6 +1796,7 @@ const server = Bun.serve({
           const audioFile = formData.get("audio") as File;
           lat = parseFloat(formData.get("lat") as string);
           lng = parseFloat(formData.get("lng") as string);
+          const isQuick = formData.get("quick") === "true" || formData.get("quick") === "1";
 
           if (!audioFile || !lat || !lng) {
             return new Response(
@@ -1849,6 +1850,35 @@ const server = Bun.serve({
           const correctedTranscript = correctStreetNames(rawTranscript);
           console.log("Whisper raw:", rawTranscript);
           console.log("Whisper corrected:", correctedTranscript);
+
+          // Reporte rápido por voz: sin categorizar (categoría "voz")
+          if (isQuick) {
+            const qDescripcion = correctedTranscript.slice(0, 500);
+            const qId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            const qNow = new Date();
+            const qResult = await db.query(
+              `INSERT INTO "Report" (id, lat, lng, category, description, barrio, direccion, photo, photos, "isUrgent", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+              [qId, lat, lng, "voz", qDescripcion, "Sin especificar", "Sin especificar", null, [], false, qNow, qNow],
+            );
+            const qReport = qResult.rows[0];
+            try {
+              const subscriptions = await db.query(
+                'SELECT endpoint, p256dh, auth FROM "PushSubscription"',
+              );
+              for (const sub of subscriptions.rows) {
+                await webPush
+                  .sendNotification(
+                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+                    JSON.stringify({ title: "Nuevo reporte por voz", body: qDescripcion, url: "/" }),
+                  )
+                  .catch(() => {});
+              }
+            } catch {}
+            return new Response(JSON.stringify({ report: qReport }), {
+              status: 201,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
 
           // Paso 2: Groq LLaMA 70B — extraer JSON estructurado
           const nlpPrompt = `Sos un asistente para reportes ciudadanos de Reconquista, Santa Fe, Argentina.
