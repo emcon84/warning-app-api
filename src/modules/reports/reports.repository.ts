@@ -67,6 +67,22 @@ export async function deleteReport(id: string) {
     .catch(() => null);
 }
 
+// ── Limpieza automática ──────────────────────────────────────────────────────
+
+/**
+ * Elimina reportes de voz (rápidos) más viejos que `ttlMs` (por defecto 24h).
+ * Los reportes de voz son efímeros por diseño.
+ */
+export async function deleteOldVoiceReports(ttlMs = 24 * 60 * 60 * 1000) {
+  const cutoff = new Date(Date.now() - ttlMs);
+  return prisma.report.deleteMany({
+    where: {
+      category: "voz",
+      createdAt: { lt: cutoff },
+    },
+  });
+}
+
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
 export async function getStats() {

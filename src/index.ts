@@ -36,3 +36,16 @@ const port = Number(process.env.PORT) || 3001;
 app.listen(port, () => {
   console.log(`🚀 API Elysia corriendo en http://localhost:${port}`);
 });
+
+// Limpieza automática de reportes de voz (efímeros) después de 24h
+const { deleteOldVoiceReports } = await import("./modules/reports/reports.repository");
+setInterval(async () => {
+  try {
+    const res = await deleteOldVoiceReports();
+    if (res.count > 0) {
+      console.log(`🧹 Reportes de voz viejos eliminados: ${res.count}`);
+    }
+  } catch (e) {
+    console.error("[cleanup] error eliminando reportes de voz:", e);
+  }
+}, 60 * 60 * 1000); // cada hora
