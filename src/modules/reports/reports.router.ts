@@ -72,6 +72,17 @@ export const reportsRouter = new Elysia({ prefix: "/api" })
     } catch (e) { return serviceError(e); }
   })
 
+  .post("/voice/report", async ({ request }) => {
+    try {
+      const fd     = await request.formData();
+      const report = await svc.createVoiceReport(fd);
+      return new Response(JSON.stringify({ report }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch (e) { return serviceError(e); }
+  })
+
   .put("/reports/:id", async ({ params, body }) => {
     try { return await svc.updateReport(params.id, body as Record<string, unknown>); }
     catch (e) { return serviceError(e); }

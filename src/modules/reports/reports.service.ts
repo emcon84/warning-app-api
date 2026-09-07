@@ -93,6 +93,77 @@ export async function createReport(formData: FormData) {
   return report;
 }
 
+// ── Reporte por voz (rápido, sin categorizar) ─────────────────────────────────
+
+export async function createVoiceReport(formData: FormData) {
+  const audioFile = formData.get("audio") as File | null;
+  const lat = parseFloat(formData.get("lat") as string);
+  const lng = parseFloat(formData.get("lng") as string);
+
+  if (!audioFile || isNaN(lat) || isNaN(lng)) {
+    throw { status: 400, message: "Faltan campos: audio, lat, lng" };
+  }
+
+  // Paso 1: Groq Whisper — transcripción
+  const whisperForm = new FormData();
+  whisperForm.append(
+    "file",
+    new Blob([await audioFile.arrayBuffer()], { type: "audio/webm" }),
+    "audio.webm",
+  );
+  whisperForm.append("model", "whisper-large-v3");
+  whisperForm.append("language", "es");
+  whisperForm.append(
+    "prompt",
+    "Reporte ciudadano en Reconquista, Santa Fe, Argentina. Calles: Habegger, Iturraspe, Ituzaingó, Almafuerte, Ludueña, Amenabar, Bulevar Lovato, Patricio Diez, Ruta Nacional 11, Avellaneda, Pellegrini, Rivadavia, Iriondo.",
+  );
+
+  const whisperRes = await fetch(
+    "https://api.groq.com/openai/v1/audio/transcriptions",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+      body: whisperForm,
+    },
+  );
+
+  if (!whisperRes.ok) {
+    const err = await whisperRes.text();
+    console.error("[voice] Whisper error:", err);
+    throw { status: 500, message: "Error al transcribir el audio. Intentá de nuevo." };
+  }
+
+  const whisperData = await whisperRes.json();
+  const transcript = sanitizeText(whisperData.text, 500);
+
+  if (!transcript) {
+    throw { status: 400, message: "No se pudo transcribir el audio." };
+  }
+
+  // Reporte rápido: categoría "voz" (sin categorizar), en la ubicación del celular
+  const report = await repo.createReport({
+    lat, lng,
+    category: "voz",
+    description: transcript,
+    barrio: "Sin especificar",
+    direccion: "Sin especificar",
+    photo: null,
+    photos: [],
+    isUrgent: false,
+    createdAt: new Date(),
+  });
+
+  sendPushToAllSubscribers({
+    title: "Nuevo reporte por voz",
+    body: `${report.description.substring(0, 100)}${report.description.length > 100 ? "..." : ""}`,
+    icon:  "/icon-192x192.png",
+    badge: "/icon-192x192.png",
+    data:  { reportId: report.id, url: "/" },
+  });
+
+  return report;
+}
+
 export async function updateReport(id: string, body: Record<string, unknown>) {
   const data: Record<string, unknown> = {};
   if (body.lat       !== undefined) data.lat       = Number(body.lat);
