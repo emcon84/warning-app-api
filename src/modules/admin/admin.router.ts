@@ -110,6 +110,13 @@ export const adminRouter = new Elysia({ prefix: "/api/admin" })
     catch (e) { return serviceError(e); }
   })
 
+  .patch("/comercios/:id/pin", async ({ clerkUserId, params, body }) => {
+    if (!clerkUserId) return httpError(401, "No autorizado");
+    if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
+    try { return await svc.setStorePin(params.id, (body as Record<string, unknown>).pin); }
+    catch (e) { return serviceError(e); }
+  })
+
   .patch("/comercios/:id", async ({ clerkUserId, params, body }) => {
     if (!clerkUserId) return httpError(401, "No autorizado");
     if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");

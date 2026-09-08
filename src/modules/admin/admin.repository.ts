@@ -74,6 +74,10 @@ export async function updateStore(id: string, data: Record<string, unknown>) {
   return prisma.comercio.update({ where: { id }, data });
 }
 
+export async function updateComercioPin(id: string, pinHash: string) {
+  return prisma.comercio.update({ where: { id }, data: { pin: pinHash, updatedAt: new Date() } });
+}
+
 export async function deleteStore(id: string) {
   return prisma.comercio.delete({ where: { id } });
 }

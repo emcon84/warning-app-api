@@ -71,4 +71,12 @@ export async function removeStore(id: string) {
   return { ok: true };
 }
 
+export async function setStorePin(id: string, pin: unknown) {
+  const pinStr = String(pin ?? "");
+  if (!/^\d{4}$/.test(pinStr)) throw { status: 400, message: "PIN debe ser 4 digitos" };
+  const pinHash = await Bun.password.hash(pinStr);
+  await repo.updateComercioPin(id, pinHash);
+  return { ok: true };
+}
+
 // ── Hero Slide Backgrounds (removed — model dropped) ───────────────────────
