@@ -16,6 +16,7 @@ import { eventsRouter } from "./modules/events/events.router";
 import { newsRouter } from "./modules/news/news.router";
 import { searchRouter } from "./modules/search/search.router";
 import { patioLimpioRouter } from "./modules/patio-limpio/patio-limpio.router";
+import { weatherRouter } from "./modules/weather/weather.router";
 
 export const app = new Elysia()
 
@@ -164,6 +165,7 @@ export const app = new Elysia()
   .use(newsRouter)
   .use(searchRouter)
   .use(patioLimpioRouter)
+  .use(weatherRouter)
 
   // ── Global error handler ──────────────────────────────────────────────────
   .onError(({ code, error, set }) => {
