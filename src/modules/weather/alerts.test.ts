@@ -85,4 +85,17 @@ describe("SMN alerts", () => {
     expect(parseFeedLinks("<rss><channel></channel></rss>")).toEqual([]);
     expect(() => parseFeedLinks("<html>503</html>")).toThrow();
   });
+
+  test("reads the HTML version of the feed that some CDN nodes serve", () => {
+    const page = (items: string) => `<!DOCTYPE html><html><head><title>RSS CAP SMN</title></head><body>${items}</body></html>`;
+    const item = `<div class="item"><div class="link"><a href="${HEAT.replace("https", "http")}" target="_blank">Ver XML CAP</a></div></div>`;
+    expect(parseFeedLinks(page(item))).toEqual([HEAT]);
+    expect(parseFeedLinks(page(""))).toEqual([]);
+    expect(() => parseFeedLinks(page(item + `<div class="item">no link</div>`))).toThrow();
+  });
+
+  test("rejects truncated feeds and files that are not alerts", () => {
+    expect(() => parseFeedLinks(`<rss><channel><item><link>${HEAT}</link></item>`)).toThrow();
+    expect(() => parseAlert("<html><body>Just a moment</body></html>", GENERATED)).toThrow();
+  });
 });

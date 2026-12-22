@@ -22,11 +22,21 @@ const RECONQUISTA = { lat: -29.145, lng: -59.65 };
 const LEVELS: Record<string, AlertLevel> = { Moderate: "amarilla", Severe: "naranja", Extreme: "roja" };
 const LEVEL_ORDER: AlertLevel[] = ["roja", "naranja", "amarilla"];
 
-export function parseFeedLinks(rss: string): string[] {
-  if (!rss.includes("<rss")) throw new Error("Unexpected SMN feed response");
-  return [...rss.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)]
-    .map((m) => m[1].trim().replace(/^http:/, "https:"))
-    .filter((link) => /^https:\/\/[a-z0-9]+\.smn\.gob\.ar\//.test(link));
+/** The CDN serves the feed either as RSS or as an equivalent HTML page, whatever the request asks for. */
+export function parseFeedLinks(feed: string): string[] {
+  const isRss = feed.includes("<rss") && feed.includes("</rss>");
+  const isHtml = feed.includes("<title>RSS CAP SMN</title>") && feed.includes("</html>");
+  if (!isRss && !isHtml) throw new Error("Unexpected SMN feed response");
+
+  const items = feed.split(isRss ? "<item>" : /<div class="item">/).slice(1);
+  const link = isRss ? /<link>([^<]+)<\/link>/ : /<a href="([^"]+)"/;
+  return items
+    .map((item) => {
+      const url = item.match(link)?.[1].trim();
+      if (!url) throw new Error("SMN feed item without a link");
+      return url.replace(/^http:/, "https:");
+    })
+    .filter((url) => /^https:\/\/[a-z0-9]+\.smn\.gob\.ar\//.test(url));
 }
 
 function decode(text: string): string {
@@ -63,6 +73,7 @@ function eventName(event: string): string {
 
 /** Returns null when the alert is not in force for Reconquista. */
 export function parseAlert(xml: string, url: string): ParsedAlert | null {
+  if (!/<(?:cap:)?alert[\s>]/.test(xml)) throw new Error(`Not an alert file: ${url}`);
   const first = (tag: string) => tagValues(xml, tag)[0] ?? "";
   const nivel = LEVELS[first("severity")];
   if (!nivel || first("status") !== "Actual" || first("msgType") === "Cancel") return null;
