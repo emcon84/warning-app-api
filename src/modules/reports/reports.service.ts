@@ -8,7 +8,7 @@ const VALID_CATEGORIES = [
   "personas_sospechosas", "fugas_agua", "drenaje", "banquetas", "semaforos",
   "limpieza", "graffiti", "escombros", "arboles", "vandalismo",
   "vehiculos_abandonados", "iluminacion", "animales_callejeros", "plagas",
-  "senalizacion", "estacionamiento", "transporte", "otro", "voz",
+  "senalizacion", "estacionamiento", "transporte", "accidente", "otro", "voz",
 ] as const;
 
 type ReportCategory = (typeof VALID_CATEGORIES)[number];

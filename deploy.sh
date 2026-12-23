@@ -66,11 +66,13 @@ if ! bun install --frozen-lockfile; then
 fi
 
 # ── Schema change (store pin + optional clerk) + prisma generate ─────────────
-log "Aplicando cambio de schema (store pin + optional clerk)..."
+log "Aplicando cambio de schema (store pin + optional clerk + report source)..."
 if [ -f "prisma/schema.prisma" ]; then
   if ! bunx prisma db execute --stdin <<'SQL'
 ALTER TABLE "Comercio" ALTER COLUMN "clerkUserId" DROP NOT NULL;
 ALTER TABLE "Comercio" ADD COLUMN IF NOT EXISTS "pin" TEXT;
+ALTER TABLE "Report" ADD COLUMN IF NOT EXISTS "sourceUrl" TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS "Report_sourceUrl_key" ON "Report"("sourceUrl");
 SQL
   then
     log "ERROR: cambio de schema falló."

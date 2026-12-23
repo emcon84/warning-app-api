@@ -3,6 +3,7 @@ import { authPlugin } from "../../plugins/auth";
 import { isAdmin } from "../../shared/admin";
 import { standardRateLimit, strictRateLimit } from "../../plugins/rateLimit";
 import * as svc from "./admin.service";
+import * as newsReports from "../news-reports/news-reports.service";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,22 @@ export const adminRouter = new Elysia({ prefix: "/api/admin" })
     if (!clerkUserId) return httpError(401, "No autorizado");
     if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
     try { return await svc.removeReport(params.id); }
+    catch (e) { return serviceError(e); }
+  })
+
+  // ── Accidents found in the news ─────────────────────────────────────────────
+
+  .get("/news-reports", async ({ clerkUserId }) => {
+    if (!clerkUserId) return httpError(401, "No autorizado");
+    if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
+    try { return await newsReports.listPending(); }
+    catch (e) { return serviceError(e); }
+  })
+
+  .post("/news-reports", async ({ clerkUserId, body }) => {
+    if (!clerkUserId) return httpError(401, "No autorizado");
+    if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
+    try { return await newsReports.publish(body as Record<string, unknown>); }
     catch (e) { return serviceError(e); }
   })
 

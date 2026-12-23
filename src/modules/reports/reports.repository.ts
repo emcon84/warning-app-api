@@ -6,13 +6,16 @@ import type { Prisma } from "@prisma/client";
 const FULL_SELECT = {
   id: true, lat: true, lng: true, category: true, description: true,
   barrio: true, direccion: true, photo: true, photos: true,
-  isUrgent: true, createdAt: true, updatedAt: true,
+  isUrgent: true, createdAt: true, updatedAt: true, sourceUrl: true,
 } satisfies Prisma.ReportSelect;
 
 const RECENT_SELECT = {
   id: true, category: true, description: true, barrio: true,
   createdAt: true, isUrgent: true, photo: true,
 } satisfies Prisma.ReportSelect;
+
+/** An accident only matters to traffic for a while; it stays stored, but off the map. */
+const ACCIDENT_VISIBLE_MS = 48 * 60 * 60 * 1000;
 
 // ── Reports ───────────────────────────────────────────────────────────────────
 
@@ -24,6 +27,7 @@ export async function findReports(filters: {
 }) {
   return prisma.report.findMany({
     where: {
+      NOT: { category: "accidente", createdAt: { lt: new Date(Date.now() - ACCIDENT_VISIBLE_MS) } },
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.barrio   ? { barrio: { contains: filters.barrio, mode: "insensitive" } } : {}),
       ...(filters.startDate || filters.endDate ? {
@@ -53,6 +57,7 @@ export async function createReport(data: {
   photos: string[];
   isUrgent: boolean;
   createdAt: Date;
+  sourceUrl?: string;
 }) {
   return prisma.report.create({ data, select: FULL_SELECT });
 }

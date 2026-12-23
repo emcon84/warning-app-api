@@ -21,6 +21,8 @@ model Report {
   updatedAt   DateTime @updatedAt
   isUrgent    Boolean  @default(false)
   photos      String[] @default([])
+  /// Article the report comes from, when it was not sent by a neighbor
+  sourceUrl   String?  @unique
 
   @@index([category])
   @@index([createdAt])
