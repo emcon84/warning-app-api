@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { authPlugin } from "../../plugins/auth";
 import { standardRateLimit, strictRateLimit } from "../../plugins/rateLimit";
+import { isAdmin } from "../../shared/admin";
 import * as svc from "./reports.service";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -83,12 +84,18 @@ export const reportsRouter = new Elysia({ prefix: "/api" })
     } catch (e) { return serviceError(e); }
   })
 
-  .put("/reports/:id", async ({ params, body }) => {
+  // ── Solo administradores ────────────────────────────────────────────────────
+
+  .put("/reports/:id", async ({ params, body, clerkUserId }) => {
+    if (!clerkUserId) return httpError(401, "No autorizado");
+    if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
     try { return await svc.updateReport(params.id, body as Record<string, unknown>); }
     catch (e) { return serviceError(e); }
   })
 
-  .delete("/reports/:id", async ({ params }) => {
+  .delete("/reports/:id", async ({ params, clerkUserId }) => {
+    if (!clerkUserId) return httpError(401, "No autorizado");
+    if (!isAdmin(clerkUserId)) return httpError(403, "Acceso denegado");
     try { return await svc.deleteReport(params.id); }
     catch (e) { return serviceError(e); }
   });

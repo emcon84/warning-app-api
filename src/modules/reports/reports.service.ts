@@ -8,10 +8,14 @@ const VALID_CATEGORIES = [
   "personas_sospechosas", "fugas_agua", "drenaje", "banquetas", "semaforos",
   "limpieza", "graffiti", "escombros", "arboles", "vandalismo",
   "vehiculos_abandonados", "iluminacion", "animales_callejeros", "plagas",
-  "senalizacion", "estacionamiento", "transporte", "voz",
+  "senalizacion", "estacionamiento", "transporte", "otro", "voz",
 ] as const;
 
 type ReportCategory = (typeof VALID_CATEGORIES)[number];
+
+export function isValidCategory(category: string): category is ReportCategory {
+  return (VALID_CATEGORIES as readonly string[]).includes(category);
+}
 
 // ── Reports ───────────────────────────────────────────────────────────────────
 
@@ -47,10 +51,8 @@ export async function createReport(formData: FormData) {
     throw { status: 400, message: "Faltan campos requeridos" };
   }
 
-  const category = (VALID_CATEGORIES as readonly string[]).includes(rawCategory)
-    ? (rawCategory as ReportCategory)
-    : null;
-  if (!category) throw { status: 400, message: "Categoría inválida" };
+  if (!isValidCategory(rawCategory)) throw { status: 400, message: "Categoría inválida" };
+  const category = rawCategory;
 
   const isUrgent  = formData.get("isUrgent") === "true";
   const rawFecha  = formData.get("fecha") as string | null;

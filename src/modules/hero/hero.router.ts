@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import { authPlugin } from "../../plugins/auth";
+import { isAdmin } from "../../shared/admin";
 import * as svc from "./hero.service";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -18,15 +19,6 @@ function serviceError(e: unknown): Response {
   }
   console.error("[hero]", e);
   return httpError(500, "Error interno del servidor");
-}
-
-function getAdminIds(): string[] {
-  return (process.env.ADMIN_CLERK_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-function isAdmin(clerkUserId: string | null): boolean {
-  if (!clerkUserId) return false;
-  return getAdminIds().includes(clerkUserId);
 }
 
 // ── Router ────────────────────────────────────────────────────────────────────
